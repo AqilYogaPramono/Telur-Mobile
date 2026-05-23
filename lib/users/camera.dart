@@ -50,40 +50,85 @@ class _CameraPageState extends State<CameraPage> {
   static CameraResultData? _cachedData;
   static Future<CameraResultData>? _ongoingAnalysis;
   static String? _cachedErrorMessage;
+  static double _cachedProgressValue = 0.0;
+  static bool _cachedCanRetake = false;
+  static DateTime? _cachedRetakeReadyAt;
 
   bool _isLoading = false;
   double _progressValue = 0.0;
   bool _canRetake = false;
   Timer? _retakeTimer;
+  Timer? _esp32WaitProgressTimer;
   String? _errorMessage = _cachedErrorMessage;
   CameraResultData? _data = _cachedData;
 
   @override
   void initState() {
     super.initState();
+    _progressValue = _cachedProgressValue;
+    _canRetake = _cachedCanRetake;
     if (_ongoingAnalysis != null) {
       _isLoading = true;
       _attachToOngoingAnalysis();
     }
-    if (_data != null) {
-      _scheduleRetakeEnable();
+    if (_data != null && !_canRetake) {
+      _resumeOrScheduleRetakeEnable();
     }
   }
 
   @override
   void dispose() {
+    _cachedProgressValue = _progressValue;
+    _cachedCanRetake = _canRetake;
+    _esp32WaitProgressTimer?.cancel();
     _retakeTimer?.cancel();
     super.dispose();
   }
 
-  void _scheduleRetakeEnable() {
+  String _formatCountdown(Duration remaining) {
+    final totalSeconds = remaining.inSeconds.clamp(0, 24 * 3600);
+    final minutes = (totalSeconds ~/ 60).toString().padLeft(2, '0');
+    final seconds = (totalSeconds % 60).toString().padLeft(2, '0');
+    return '$minutes:$seconds';
+  }
+
+  String? _retakeCountdownLabel() {
+    final readyAt = _cachedRetakeReadyAt;
+    if (_canRetake || readyAt == null) return null;
+    final remaining = readyAt.difference(DateTime.now());
+    if (remaining.isNegative || remaining.inSeconds <= 0) return '00:00';
+    return _formatCountdown(remaining);
+  }
+
+  void _resumeOrScheduleRetakeEnable() {
     _retakeTimer?.cancel();
-    _canRetake = false;
-    _retakeTimer = Timer(const Duration(minutes: 1), () {
+    final readyAt =
+        _cachedRetakeReadyAt ?? DateTime.now().add(const Duration(minutes: 1));
+    _cachedRetakeReadyAt = readyAt;
+    _canRetake = DateTime.now().isAfter(readyAt) || DateTime.now().isAtSameMomentAs(readyAt);
+    _cachedCanRetake = _canRetake;
+
+    if (_canRetake) {
+      if (mounted) {
+        setState(() {});
+      }
+      return;
+    }
+
+    _retakeTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      final now = DateTime.now();
+      final enabled = now.isAfter(readyAt) || now.isAtSameMomentAs(readyAt);
+      if (enabled) {
+        timer.cancel();
+        if (!mounted) return;
+        setState(() {
+          _canRetake = true;
+          _cachedCanRetake = true;
+        });
+        return;
+      }
       if (!mounted) return;
-      setState(() {
-        _canRetake = true;
-      });
+      setState(() {});
     });
   }
 
@@ -132,6 +177,7 @@ class _CameraPageState extends State<CameraPage> {
         if (progress > _progressValue) {
           setState(() {
             _progressValue = progress;
+            _cachedProgressValue = _progressValue;
           });
         }
       }
@@ -140,6 +186,7 @@ class _CameraPageState extends State<CameraPage> {
         if (mounted) {
           setState(() {
             _progressValue = 1.0;
+            _cachedProgressValue = _progressValue;
           });
         }
         return resultId;
@@ -186,13 +233,29 @@ class _CameraPageState extends State<CameraPage> {
     if (mounted) {
       setState(() {
         _progressValue = 0.05;
+        _cachedProgressValue = _progressValue;
       });
     }
 
+    _esp32WaitProgressTimer?.cancel();
+    _esp32WaitProgressTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      if (!_isLoading) return;
+      final next = (_progressValue + 0.01).clamp(0.05, 0.19);
+      if (next > _progressValue) {
+        setState(() {
+          _progressValue = next;
+          _cachedProgressValue = _progressValue;
+        });
+      }
+    });
+
     final jobId = await _triggerEsp32ManualAnalyze(esp32Value);
+    _esp32WaitProgressTimer?.cancel();
     if (mounted) {
       setState(() {
         _progressValue = 0.20;
+        _cachedProgressValue = _progressValue;
       });
     }
     final resultId = await _waitForBackendAnalyzeResultId(apiValue: apiValue, jobId: jobId);
@@ -220,6 +283,7 @@ class _CameraPageState extends State<CameraPage> {
     if (future == null) return;
 
     future.then((parsed) {
+      _esp32WaitProgressTimer?.cancel();
       _cachedData = parsed;
       _cachedErrorMessage = null;
       if (!mounted) return;
@@ -227,15 +291,20 @@ class _CameraPageState extends State<CameraPage> {
         _data = parsed;
         _errorMessage = null;
         _progressValue = 1.0;
+        _cachedProgressValue = _progressValue;
       });
-      _scheduleRetakeEnable();
+      _cachedRetakeReadyAt = DateTime.now().add(const Duration(minutes: 1));
+      _cachedCanRetake = false;
+      _resumeOrScheduleRetakeEnable();
     }).catchError((error) {
+      _esp32WaitProgressTimer?.cancel();
       _cachedErrorMessage = error.toString();
       if (!mounted) return;
       setState(() {
         _errorMessage = _cachedErrorMessage;
       });
     }).whenComplete(() {
+      _esp32WaitProgressTimer?.cancel();
       if (identical(_ongoingAnalysis, future)) {
         _ongoingAnalysis = null;
       }
@@ -260,6 +329,7 @@ class _CameraPageState extends State<CameraPage> {
     setState(() {
       _isLoading = true;
       _progressValue = 0.0;
+      _cachedProgressValue = 0.0;
       _errorMessage = null;
     });
     _cachedErrorMessage = null;
@@ -270,14 +340,18 @@ class _CameraPageState extends State<CameraPage> {
 
   void _ambilFotoLainnya() {
     _retakeTimer?.cancel();
+    _esp32WaitProgressTimer?.cancel();
     setState(() {
       _data = null;
       _errorMessage = null;
       _canRetake = false;
       _progressValue = 0.0;
+      _cachedProgressValue = 0.0;
     });
     _cachedData = null;
     _cachedErrorMessage = null;
+    _cachedCanRetake = false;
+    _cachedRetakeReadyAt = null;
   }
 
   void _onTabChanged(AppTab tab) {
@@ -350,10 +424,22 @@ class _CameraPageState extends State<CameraPage> {
               if (data != null) ...[
                 const SizedBox(height: 8),
                 SizedBox(
-                  width: 190,
+                  width: 240,
                   child: OutlinedButton(
                     onPressed: _canRetake ? _ambilFotoLainnya : null,
-                    child: const Text('Ambil Foto Lainnya'),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Text('Ambil Foto Lainnya'),
+                          if (!_canRetake) ...[
+                            const SizedBox(width: 10),
+                            Text(_retakeCountdownLabel() ?? '01:00'),
+                          ],
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ],
