@@ -394,16 +394,6 @@ class AnalysisCard extends StatelessWidget {
                 label: 'Tanggal & Waktu',
                 value: formatDateTimeId(record.detectedAt),
               ),
-              Row(
-                children: const [
-                  Spacer(),
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    color: Color(0xFF6B7565),
-                    size: 20,
-                  ),
-                ],
-              ),
             ],
           ),
         ),
