@@ -17,7 +17,7 @@ class TopBar extends StatelessWidget implements PreferredSizeWidget {
     return AppBar(
       elevation: 0,
       backgroundColor: Colors.white,
-      foregroundColor: const Color(0xFF2F4A2B),
+      foregroundColor: const Color(0xFF28705B),
       centerTitle: true,
       title: Text(
         productName,
@@ -38,8 +38,8 @@ class TopBar extends StatelessWidget implements PreferredSizeWidget {
                 height: 36,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: const Color(0xFFE9F1E3),
-                  border: Border.all(color: const Color(0xFFB8C9A8)),
+                  color: const Color(0xFFEBF5D8),
+                  border: Border.all(color: const Color(0xFF90C04D)),
                 ),
                 child: const Icon(Icons.person_rounded, size: 20),
               ),

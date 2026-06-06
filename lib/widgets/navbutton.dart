@@ -14,14 +14,16 @@ class NavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const selectedColor = Color(0xFF3F6B2A);
+    const selectedColor = Color(0xFF28705B);
     const idleColor = Color(0xFF6B7565);
-    const cameraColor = Color(0xFFE1A53B);
+    final cameraActive = activeTab == AppTab.camera;
+    final cameraColor = cameraActive ? selectedColor : idleColor;
     final bottomInset = MediaQuery.of(context).viewPadding.bottom;
     return SizedBox(
-      height: 74 + bottomInset,
+      height: 94 + bottomInset,
       child: Stack(
         alignment: Alignment.topCenter,
+        clipBehavior: Clip.none,
         children: [
           Positioned(
             left: 0,
@@ -51,7 +53,7 @@ class NavButton extends StatelessWidget {
                       onTap: () => onChanged(AppTab.home),
                     ),
                   ),
-                  const SizedBox(width: 72),
+                  const SizedBox(width: 86),
                   Expanded(
                     child: _NavItem(
                       label: 'Riwayat',
@@ -66,29 +68,47 @@ class NavButton extends StatelessWidget {
               ),
             ),
           ),
-          GestureDetector(
-            onTap: () => onChanged(AppTab.camera),
-            child: Container(
-              width: 54,
-              height: 54,
-              decoration: BoxDecoration(
-                color: cameraColor,
-                shape: BoxShape.circle,
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x40E1A53B),
-                    blurRadius: 12,
-                    offset: Offset(0, 4),
-                  ),
-                ],
+          Transform.translate(
+            offset: const Offset(0, -10),
+            child: GestureDetector(
+              onTap: () => onChanged(AppTab.camera),
+              child: Container(
+                width: 62,
+                height: 86,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: _eggBorderRadius(62, 86),
+                  color: Colors.white,
+                  border: Border.all(color: cameraColor, width: 2.5),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x1A000000),
+                      blurRadius: 5,
+                      offset: Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Icon(
+                  Icons.camera_alt_rounded,
+                  color: cameraColor,
+                  size: 25,
+                ),
               ),
-              child: const Icon(Icons.camera_alt_rounded, color: Colors.white, size: 24),
             ),
           ),
         ],
       ),
     );
   }
+}
+
+BorderRadius _eggBorderRadius(double width, double height) {
+  return BorderRadius.only(
+    topLeft: Radius.elliptical(width * 0.5, height * 0.6),
+    topRight: Radius.elliptical(width * 0.5, height * 0.6),
+    bottomRight: Radius.elliptical(width * 0.5, height * 0.4),
+    bottomLeft: Radius.elliptical(width * 0.5, height * 0.4),
+  );
 }
 
 class _NavItem extends StatelessWidget {

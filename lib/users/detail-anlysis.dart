@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 import 'package:telur_mobile/users/profile.dart';
+import 'package:telur_mobile/widgets/skeleton.dart';
 import 'package:telur_mobile/widgets/topbar.dart';
 
 const Map<String, String> _ngrokHeaders = {
@@ -124,7 +125,7 @@ class _DetailAnalysisPageState extends State<DetailAnalysisPage> {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF2F4A2B),
+                  color: Color(0xFF28705B),
                 ),
               ),
               const SizedBox(height: 10),
@@ -439,7 +440,7 @@ class _ErrorCard extends StatelessWidget {
           children: [
             const Icon(
               Icons.error_outline_rounded,
-              color: Color(0xFFE1A53B),
+              color: Color(0xFFF8B304),
               size: 22,
             ),
             const SizedBox(height: 6),
@@ -515,22 +516,11 @@ class _DetailLoadingCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: const [
-            SizedBox(
-              height: 180,
-              child: ColoredBox(color: Color(0xFFF2EFE3)),
-            ),
+            SkeletonBox(height: 180, borderRadius: 12),
             SizedBox(height: 12),
-            SizedBox(
-              height: 14,
-              width: 180,
-              child: ColoredBox(color: Color(0xFFF2EFE3)),
-            ),
+            SkeletonBox(height: 14, width: 180),
             SizedBox(height: 8),
-            SizedBox(
-              height: 14,
-              width: 130,
-              child: ColoredBox(color: Color(0xFFF2EFE3)),
-            ),
+            SkeletonBox(height: 14, width: 130),
           ],
         ),
       ),

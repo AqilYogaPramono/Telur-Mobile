@@ -128,7 +128,7 @@ class _HistoryPageState extends State<HistoryPage> {
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF2F4A2B),
+                color: Color(0xFF28705B),
               ),
             ),
             const SizedBox(height: 10),
@@ -409,7 +409,7 @@ class _ErrorCard extends StatelessWidget {
           children: [
             const Icon(
               Icons.error_outline_rounded,
-              color: Color(0xFFE1A53B),
+              color: Color(0xFFF8B304),
               size: 22,
             ),
             const SizedBox(height: 6),
