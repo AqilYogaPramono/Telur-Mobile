@@ -39,7 +39,7 @@ class _ProfileHeaderCard extends StatelessWidget {
             CircleAvatar(
               radius: 42,
               backgroundColor: Color(0xFFE9F1E3),
-              child: Icon(Icons.person, size: 46, color: Color(0xFF3F6B2A)),
+              child: Icon(Icons.person, size: 46, color: Color(0xFF28705B)),
             ),
             SizedBox(height: 12),
             Text(
@@ -47,12 +47,12 @@ class _ProfileHeaderCard extends StatelessWidget {
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF2F4A2B),
+                color: Color(0xFF28705B),
               ),
             ),
             SizedBox(height: 4),
             Text(
-              'Anggota Telur Mobile',
+              'Anggota EggSpector',
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
@@ -132,7 +132,7 @@ class _ProfileInfoTile extends StatelessWidget {
             color: const Color(0xFFE9F1E3),
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(icon, size: 18, color: const Color(0xFF3F6B2A)),
+          child: Icon(icon, size: 18, color: const Color(0xFF28705B)),
         ),
         const SizedBox(width: 10),
         Expanded(
