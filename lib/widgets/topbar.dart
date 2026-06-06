@@ -4,7 +4,7 @@ class TopBar extends StatelessWidget implements PreferredSizeWidget {
   const TopBar({
     super.key,
     required this.title,
-    this.productName = 'Telur',
+    this.productName = 'EggSpector',
     this.onProfileTap,
   });
 

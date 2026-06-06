@@ -52,7 +52,7 @@ class _ProfileHeaderCard extends StatelessWidget {
             ),
             SizedBox(height: 4),
             Text(
-              'Anggota Telur Mobile',
+              'Anggota EggSpector',
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w500,

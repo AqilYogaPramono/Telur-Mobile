@@ -8,6 +8,7 @@ import 'package:telur_mobile/users/detail-anlysis.dart';
 import 'package:telur_mobile/users/history.dart';
 import 'package:telur_mobile/users/home.dart';
 import 'package:telur_mobile/users/profile.dart';
+import 'package:telur_mobile/widgets/messages.dart';
 import 'package:telur_mobile/widgets/navbutton.dart';
 import 'package:telur_mobile/widgets/topbar.dart';
 
@@ -65,6 +66,10 @@ class _CameraPageState extends State<CameraPage> {
   @override
   void initState() {
     super.initState();
+    if (_cachedErrorMessage != null) {
+      _cachedErrorMessage = formatErrorMessage(_cachedErrorMessage!);
+      _errorMessage = _cachedErrorMessage;
+    }
     _progressValue = _cachedProgressValue;
     _canRetake = _cachedCanRetake;
     if (_ongoingAnalysis != null) {
@@ -207,7 +212,7 @@ class _CameraPageState extends State<CameraPage> {
     final response =
         await http.post(uri, headers: _ngrokHeaders).timeout(const Duration(minutes: 2));
     if (response.statusCode != 200) {
-      throw Exception('ESP32 manual-analyze gagal: ${response.statusCode}');
+      throw Exception('ESP32 gagal: ${response.statusCode}');
     }
     final json = jsonDecode(response.body) as Map<String, dynamic>;
     final ok = json['ok'] == true;
@@ -298,7 +303,7 @@ class _CameraPageState extends State<CameraPage> {
       _resumeOrScheduleRetakeEnable();
     }).catchError((error) {
       _esp32WaitProgressTimer?.cancel();
-      _cachedErrorMessage = error.toString();
+      _cachedErrorMessage = formatErrorMessage(error);
       if (!mounted) return;
       setState(() {
         _errorMessage = _cachedErrorMessage;
@@ -377,75 +382,78 @@ class _CameraPageState extends State<CameraPage> {
           );
         },
       ),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _CameraResultCard(
-                data: data,
-                isLoading: _isLoading,
-                progressValue: _progressValue,
-                onPrimaryAction: () {
-                  if (data == null) {
-                    _ambilFoto();
-                    return;
-                  }
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => DetailAnalysisPage(analysisId: data.id),
-                    ),
-                  );
-                },
-                onTapImage: data == null
-                    ? null
-                    : () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => _ImagePreviewPage(imageUrl: data.imageUrl),
-                          ),
-                        );
-                      },
-              ),
-              if (_errorMessage != null) ...[
-                const SizedBox(height: 10),
-                Text(
-                  _errorMessage!,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Color(0xFFC62828),
-                    fontWeight: FontWeight.w500,
+      body: Stack(
+        children: [
+          Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  _CameraResultCard(
+                    data: data,
+                    isLoading: _isLoading,
+                    progressValue: _progressValue,
+                    onPrimaryAction: () {
+                      if (data == null) {
+                        _ambilFoto();
+                        return;
+                      }
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => DetailAnalysisPage(analysisId: data.id),
+                        ),
+                      );
+                    },
+                    onTapImage: data == null
+                        ? null
+                        : () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => _ImagePreviewPage(imageUrl: data.imageUrl),
+                              ),
+                            );
+                          },
                   ),
-                ),
-              ],
-              if (data != null) ...[
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: 240,
-                  child: OutlinedButton(
-                    onPressed: _canRetake ? _ambilFotoLainnya : null,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Text('Ambil Foto Lainnya'),
-                          if (!_canRetake) ...[
-                            const SizedBox(width: 10),
-                            Text(_retakeCountdownLabel() ?? '01:00'),
-                          ],
-                        ],
+                  if (data != null) ...[
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: 240,
+                      child: OutlinedButton(
+                        onPressed: _canRetake ? _ambilFotoLainnya : null,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Text('Ambil Foto Lainnya'),
+                              if (!_canRetake) ...[
+                                const SizedBox(width: 10),
+                                Text(_retakeCountdownLabel() ?? '01:00'),
+                              ],
+                            ],
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-              ],
-            ],
+                  ],
+                ],
+              ),
+            ),
           ),
-        ),
+          if (_errorMessage != null)
+            AppMessage(
+              message: _errorMessage!,
+              onDismiss: () {
+                setState(() {
+                  _errorMessage = null;
+                });
+                _cachedErrorMessage = null;
+              },
+            ),
+        ],
       ),
       bottomNavigationBar: NavButton(
         activeTab: AppTab.camera,
